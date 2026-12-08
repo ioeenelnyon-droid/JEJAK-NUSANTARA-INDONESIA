@@ -1,14 +1,26 @@
 {
-  "background_color": "#fbffe0",
-  "dir": "ltr",
+  "name": "Portal Pembelajaran Sejarah Interaktif Indonesia",
+  "short_name": "Jejak Nusantara",
+  "id": "/JEJAK-NUSANTARA-INDONESIA/",
+  "start_url": "/JEJAK-NUSANTARA-INDONESIA/",
+  "scope": "/JEJAK-NUSANTARA-INDONESIA/",
   "display": "standalone",
-  "name": "ioeenelnyon-droid.github",
   "orientation": "any",
-  "scope": "/https://ioeenelnyon-droid.github.io/JEJAK-NUSANTARA-INDONESIA/",
-  "short_name": "ioeenelnyon-droid.github",
-  "start_url": "/https://ioeenelnyon-droid.github.io/JEJAK-NUSANTARA-INDONESIA/",
+  "dir": "ltr",
+  "lang": "id",
+  "background_color": "#fbffe0",
   "theme_color": "#f2fce2",
-  "id": "/jejak-nusantara-indonesia/",
   "description": "Portal Pembelajaran Sejarah Interaktif Indonesia yang menyajikan perjalanan sejarah bangsa dari masa ke masa.",
-  "lang": "id"
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
