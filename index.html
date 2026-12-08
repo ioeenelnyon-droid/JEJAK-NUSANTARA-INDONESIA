@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Pembelajaran Sejarah Interaktif</title>
+
+  <!-- Google Fonts: Playfair Display untuk judul serif elegan & Plus Jakarta Sans untuk UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            forest: {
+              900: '#1D3324',
+              800: '#274431',
+              700: '#32563F',
+              100: '#EEF2EE',
+              50: '#F7F8F7',
+            },
+            amberwarm: {
+              500: '#C48B3F',
+              200: '#F3DFC1',
+            }
+          }
+        },
+      },
+    };
+  </script>
+
+  <style>
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-up {
+      opacity: 0;
+      animation: fadeUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .delay-100 { animation-delay: 0.1s; }
+    .delay-200 { animation-delay: 0.25s; }
+    .delay-300 { animation-delay: 0.4s; }
+    .delay-400 { animation-delay: 0.55s; }
+
+    .btn-interactive {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, background-color 0.25s ease;
+    }
+
+    .btn-interactive:active {
+      transform: scale(0.95);
+    }
+
+    .ripple-circle {
+      position: absolute;
+      border-radius: 9999px;
+      transform: scale(0);
+      animation: rippleEffect 0.6s linear;
+      background-color: rgba(255, 255, 255, 0.38);
+      pointer-events: none;
+    }
+
+    .ripple-dark {
+      background-color: rgba(29, 51, 36, 0.14);
+    }
+
+    @keyframes rippleEffect {
+      to {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.65; }
+    }
+
+    .dot-pulse {
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+
+    .dropdown-panel {
+      transform-origin: top center;
+      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .animate-float-soft {
+      animation: floatSoft 4.2s ease-in-out infinite;
+    }
+
+    .reveal-on-scroll {
+      opacity: 0;
+      transform: translateY(22px) scale(0.99);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-on-scroll.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .nav-active-pill {
+      background-color: #1D3324 !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 6px 18px rgba(29, 51, 36, 0.22);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-fade-up, .animate-float-soft, .dot-pulse, .reveal-on-scroll {
+        animation: none !important;
+        transition: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-forest-50 text-forest-900 font-sans antialiased selection:bg-forest-900 selection:text-white overflow-x-hidden">
+
+  <!-- Bilah Progres Gulir Halaman di Bagian Atas -->
+  <div id="scrollProgressBar" class="fixed top-0 left-0 h-1 w-0 bg-gradient-to-r from-amberwarm-500 via-forest-700 to-forest-900 z-50 transition-[width] duration-150 pointer-events-none"></div>
+
+  <!-- ==================== HERO & HEADER UTAMA ==================== -->
+  <header class="relative min-h-screen flex flex-col justify-between bg-gradient-to-b from-[#F9FAF9] via-[#F4F6F4] to-[#1A140E] overflow-hidden">
+
+    <!-- 1. Floating Pill Navbar -->
+    <div class="w-full pt-5 sm:pt-7 px-4 sm:px-6 z-30 animate-fade-up delay-100">
+      <nav
+        aria-label="Navigasi Utama"
+        class="max-w-3xl mx-auto bg-forest-100/90 backdrop-blur-md border border-forest-900/10 rounded-full px-3 py-2 sm:px-4 sm:py-2.5 shadow-[0_8px_30px_rgb(29,51,36,0.06)] flex items-center justify-between gap-2"
+      >
+        <button
+          type="button"
+          data-eksplorasi="jejaknusa"
+          data-feedback="Beranda Arsip Sejarah Nusantara"
+          class="btn-interactive ripple-dark group flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-full focus:outline-none"
+        >
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white flex items-center justify-center shadow-sm group-hover:rotate-6 transition-transform duration-300">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+            </svg>
+          </span>
+          <span class="font-semibold text-sm text-forest-900 hidden sm:inline">JejakNusa</span>
+        </button>
+
+        <div class="flex items-center gap-1 sm:gap-2">
+          <div class="relative" id="materiDropdownWrapper">
+            <button
+              type="button"
+              id="materiBtn"
+              aria-expanded="false"
+              class="btn-interactive ripple-dark px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-forest-900/85 hover:text-forest-900 hover:bg-white/70 flex items-center gap-1.5 transition-colors"
+            >
+              <span>Materi</span>
+              <svg id="materiChevron" class="w-3.5 h-3.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+
+            <div
+              id="materiMenu"
+              class="dropdown-panel hidden opacity-0 scale-95 absolute left-0 mt-2.5 w-64 rounded-2xl bg-white shadow-xl border border-forest-900/10 p-2 z-40"
+            >
+              <button
+                type="button"
+                data-feedback="Membuka BAB 1: Pendudukan Jepang di Indonesia"
+                class="btn-interactive ripple-dark w-full text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm text-forest-900 hover:bg-forest-100 flex items-center gap-2.5 transition-colors"
+              >
+                <span class="w-2 h-2 rounded-full bg-amberwarm-500"></span>
+                BAB 1: Pendudukan Jepang
+              </button>
+              <button
+                type="button"
+                data-feedback="Membuka BAB 2: Peristiwa Sekitar Proklamasi"
+                class="btn-interactive ripple-dark w-full text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm text-forest-900 hover:bg-forest-100 flex items-center gap-2.5 transition-colors"
+              >
+                <span class="w-2 h-2 rounded-full bg-forest-700"></span>
+                BAB 2: Sekitar Proklamasi
+              </button>
+              <button
+                type="button"
+                data-feedback="Membuka BAB 3: Strategi Menjaga Kemerdekaan"
+                class="btn-interactive ripple-dark w-full text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm text-forest-900 hover:bg-forest-100 flex items-center gap-2.5 transition-colors"
+              >
+                <span class="w-2 h-2 rounded-full bg-forest-900"></span>
+                BAB 3: Menjaga Kemerdekaan
+              </button>
+              <button
+                type="button"
+                data-feedback="Membuka BAB 4: Orde Lama Sampai Demokrasi Modern"
+                class="btn-interactive ripple-dark w-full text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm text-forest-900 hover:bg-forest-100 flex items-center gap-2.5 transition-colors"
+              >
+                <span class="w-2 h-2 rounded-full bg-amberwarm-500"></span>
+                BAB 4: Orde Lama – Modern
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            data-eksplorasi="linimasa"
+            data-feedback="Menampilkan Linimasa Sejarah Interaktif"
+            class="btn-interactive ripple-dark whitespace-nowrap px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-forest-900/85 hover:text-forest-900 hover:bg-white/70 transition-colors"
+          >
+            Linimasa
+          </button>
+
+          <button
+            type="button"
+            data-eksplorasi="arsip"
+            data-feedback="Membuka Peta & Arsip Geopolitik"
+            class="btn-interactive ripple-dark whitespace-nowrap px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-forest-900/85 hover:text-forest-900 hover:bg-white/70 transition-colors"
+          >
+            Arsip Peta
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            data-eksplorasi="tentang"
+            data-feedback="Tentang Modul Pembelajaran Ini"
+            class="btn-interactive ripple-dark whitespace-nowrap hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-forest-900/85 hover:text-forest-900 hover:bg-white/70 transition-colors"
+          >
+            <svg class="w-4 h-4 text-forest-800 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+            </svg>
+            <span>Tentang</span>
+          </button>
+
+          <button
+            type="button"
+            data-feedback="Memulai Kuis Interaktif Sejarah!"
+            class="btn-interactive whitespace-nowrap bg-forest-900 hover:bg-forest-800 text-white text-xs sm:text-sm font-semibold px-4 sm:px-5 py-2.5 rounded-full shadow-md hover:shadow-lg transition-all"
+          >
+            Mulai Kuis
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <!-- 2. Konten Judul Utama di Tengah -->
+    <div class="relative z-20 max-w-4xl mx-auto px-5 sm:px-8 pt-10 pb-8 sm:pt-12 sm:pb-10 text-center flex flex-col items-center">
+      <div class="animate-fade-up delay-200 animate-float-soft inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-forest-900/10 shadow-sm mb-6 sm:mb-7">
+        <span class="w-2 h-2 rounded-full bg-forest-900 dot-pulse"></span>
+        <span class="text-xs sm:text-[13px] font-medium text-forest-900/85 tracking-wide">
+          Modul Pembelajaran Sejarah Interaktif
+        </span>
+      </div>
+
+      <h1 class="animate-fade-up delay-300 font-serif text-3xl sm:text-5xl md:text-[54px] font-medium text-forest-900 leading-[1.18] tracking-tight max-w-3xl">
+        Mengenal Masa Lalu,
+        <span class="italic font-semibold text-forest-800">Memahami Perjalanan Bangsa,</span>
+        dan Menjaga Sejarah untuk Masa Depan.
+      </h1>
+
+      <div class="animate-fade-up delay-400 mt-8 sm:mt-9 flex flex-wrap items-center justify-center gap-3.5">
+        <button
+          type="button"
+          id="ctaMulaiBelajar"
+          data-feedback="Memilih Daftar Bab Sejarah Kelas XI..."
+          class="btn-interactive group bg-forest-900 hover:bg-forest-800 text-white px-7 py-3.5 sm:px-8 sm:py-4 rounded-2xl font-medium text-sm sm:text-base shadow-[0_12px_28px_rgba(29,51,36,0.28)] hover:shadow-[0_16px_34px_rgba(29,51,36,0.36)] flex items-center gap-3"
+        >
+          <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center group-hover:scale-110 transition-transform">
+            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          </span>
+          <span>Mulai Jelajahi Sejarah</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. Bagian Bawah: Foto Suasana Peta Sejarah dengan Gradasi Halus -->
+    <div class="relative w-full h-[36vh] sm:h-[43vh] mt-auto select-none">
+      <div class="absolute inset-x-0 top-0 h-28 sm:h-36 bg-gradient-to-b from-[#F5F7F5] via-[#F5F7F5]/75 to-transparent z-10 pointer-events-none"></div>
+
+      <img
+        src="img/peta-sejarah-hero.jpg"
+        onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=1800&q=85';"
+        alt="Meja kayu dengan peta kuno, lentera hangat, dan globe sejarah"
+        class="w-full h-full object-cover object-center brightness-90 contrast-105 transition-transform duration-1000 hover:scale-[1.02]"
+      />
+
+      <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent z-10 pointer-events-none"></div>
+
+      <div class="absolute inset-x-0 bottom-5 sm:bottom-7 z-20 px-4 text-center">
+        <p class="text-white/85 text-xs sm:text-sm font-medium tracking-wide mb-4 drop-shadow">
+          Menelusuri jejak peradaban, arsip kuno, dan warisan budaya Nusantara.
+        </p>
+
+        <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-white/75 text-xs sm:text-sm font-medium">
+          <button type="button" data-topik="peta-kuno" data-feedback="Membuka Catatan Peta Kuno & Geografi Perjuangan" class="btn-interactive px-3 py-1 rounded-full hover:text-white hover:bg-white/10 flex items-center gap-1.5 transition-colors">
+            <span>🧭</span> Peta Kuno
+          </button>
+          <button type="button" data-topik="naskah-arsip" data-feedback="Membuka Naskah & Arsip Sejarah (1942–Modern)" class="btn-interactive px-3 py-1 rounded-full hover:text-white hover:bg-white/10 flex items-center gap-1.5 transition-colors">
+            <span>📜</span> Naskah Arsip
+          </button>
+          <button type="button" data-topik="jalur-rempah" data-feedback="Membuka Jalur Rempah & Sumber Daya Ekonomi" class="btn-interactive px-3 py-1 rounded-full hover:text-white hover:bg-white/10 flex items-center gap-1.5 transition-colors">
+            <span>⛵</span> Jalur Rempah
+          </button>
+          <button type="button" data-topik="warisan-bangsa" data-feedback="Membuka Warisan Bangsa & Nilai Demokrasi" class="btn-interactive px-3 py-1 rounded-full hover:text-white hover:bg-white/10 flex items-center gap-1.5 transition-colors">
+            <span>🏛️</span> Warisan Bangsa
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== PANEL INTERAKTIF NAVIGASI & TOPIK ==================== -->
+  <section id="panelEksplorasiSection" class="hidden pt-14 pb-4 px-4 sm:px-6 max-w-5xl mx-auto scroll-mt-6">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-forest-900/15 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-forest-900/10">
+        <div>
+          <span id="eksBadge" class="inline-block px-3 py-1 rounded-full bg-forest-100 text-forest-900 text-xs font-bold uppercase tracking-wider">
+            Eksplorasi Sejarah
+          </span>
+          <h2 id="eksJudul" class="font-serif text-2xl sm:text-3xl font-bold text-forest-900 mt-2">
+            Judul Eksplorasi
+          </h2>
+        </div>
+        <button
+          type="button"
+          id="tutupEksplorasiBtn"
+          data-feedback="Menutup panel eksplorasi"
+          class="btn-interactive ripple-dark px-3.5 py-2 rounded-xl bg-forest-100 hover:bg-forest-900 hover:text-white text-xs sm:text-sm font-semibold text-forest-900 transition-colors"
+        >
+          Tutup Panel ✕
+        </button>
+      </div>
+      <div id="eksIsiKonten" class="space-y-4 text-sm sm:text-base text-forest-900/90 leading-relaxed"></div>
+    </div>
+  </section>
+
+  <!-- ==================== BAGIAN DAFTAR BAB (KELAS XI) ==================== -->
+  <section id="pilihanBabSection" class="hidden py-16 sm:py-20 px-4 sm:px-6 max-w-6xl mx-auto scroll-mt-6">
+    <div class="text-center max-w-2xl mx-auto mb-12">
+      <span class="inline-block px-3.5 py-1 rounded-full bg-forest-100 text-forest-900 text-xs font-semibold tracking-wider uppercase mb-3">
+        Kurikulum Sejarah Kelas XI
+      </span>
+      <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-forest-900">
+        Pilih Bab Pembelajaran
+      </h2>
+      <p class="text-forest-900/70 text-sm sm:text-base mt-3">
+        Pelajari materi secara berurutan mulai dari BAB 1 hingga BAB 4 dan kerjakan evaluasi di akhir setiap bab.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <!-- Kartu BAB 1 -->
+      <div class="bg-white rounded-3xl p-6 border-2 border-forest-900 shadow-lg flex flex-col justify-between transition-transform hover:-translate-y-1">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-3 py-1 rounded-full bg-forest-900 text-white text-xs font-bold">BAB 1</span>
+            <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Tersedia</span>
+          </div>
+          <img
+            src="img/bab1-pendudukan-jepang-1942-1945.png"
+            alt="BAB 1 – Masa Pendudukan Jepang di Indonesia"
+            class="w-full h-36 object-cover rounded-2xl mb-4 border border-forest-900/10"
+          />
+          <h3 class="font-serif text-xl font-bold text-forest-900 mb-2">
+            BAB 1 – Pendudukan Jepang di Indonesia (1942–1945)
+          </h3>
+          <p class="text-xs sm:text-sm text-forest-900/70 leading-relaxed mb-6">
+            Membahas kondisi menjelang PD II, kebijakan Jepang, perlawanan rakyat, dampak pendudukan, dan akhir kekuasaan Jepang.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="bukaBab1Btn"
+          data-feedback="Membuka Materi Lengkap BAB 1 & Kuis 25 Soal"
+          class="btn-interactive w-full bg-forest-900 hover:bg-forest-800 text-white py-3 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow"
+        >
+          <span>Buka Materi BAB 1</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Kartu BAB 2 -->
+      <div class="bg-white rounded-3xl p-6 border-2 border-forest-900 shadow-lg flex flex-col justify-between transition-transform hover:-translate-y-1">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-3 py-1 rounded-full bg-forest-900 text-white text-xs font-bold">BAB 2</span>
+            <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Tersedia</span>
+          </div>
+          <img
+            src="img/bab2-peristiwa-sekitar-proklamasi.jpg"
+            alt="BAB 2 – Peristiwa Sekitar Proklamasi"
+            class="w-full h-36 object-cover rounded-2xl mb-4 border border-forest-900/10"
+          />
+          <h3 class="font-serif text-xl font-bold text-forest-900 mb-2">
+            BAB 2 – Peristiwa Sekitar Proklamasi (1945)
+          </h3>
+          <p class="text-xs sm:text-sm text-forest-900/70 leading-relaxed mb-6">
+            Membahas persiapan kemerdekaan, Rengasdengklok, pembacaan proklamasi, penyebaran berita, serta sidang PPKI dan dukungan rakyat.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="bukaBab2Btn"
+          data-feedback="Membuka Materi Lengkap BAB 2 & Kuis 25 Soal"
+          class="btn-interactive w-full bg-forest-900 hover:bg-forest-800 text-white py-3 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow"
+        >
+          <span>Buka Materi BAB 2</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Kartu BAB 3 -->
+      <div class="bg-white rounded-3xl p-6 border-2 border-forest-900 shadow-lg flex flex-col justify-between transition-transform hover:-translate-y-1">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-3 py-1 rounded-full bg-forest-900 text-white text-xs font-bold">BAB 3</span>
+            <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Tersedia</span>
+          </div>
+          <img
+            src="img/bab3-strategi-menjaga-kemerdekaan.png"
+            alt="BAB 3 – Strategi Bangsa dalam Menjaga Kemerdekaan"
+            class="w-full h-36 object-cover rounded-2xl mb-4 border border-forest-900/10"
+          />
+          <h3 class="font-serif text-xl font-bold text-forest-900 mb-2">
+            BAB 3 – Strategi Bangsa dalam Menjaga Kemerdekaan (1945–1949)
+          </h3>
+          <p class="text-xs sm:text-sm text-forest-900/70 leading-relaxed mb-6">
+            Membahas kedatangan Sekutu &amp; NICA, perjuangan bersenjata, jalur diplomasi, hingga Agresi Militer Belanda dan pengakuan kedaulatan.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="bukaBab3Btn"
+          data-feedback="Membuka Materi Lengkap BAB 3 & Kuis 25 Soal"
+          class="btn-interactive w-full bg-forest-900 hover:bg-forest-800 text-white py-3 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow"
+        >
+          <span>Buka Materi BAB 3</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Kartu BAB 4 -->
+      <div class="bg-white rounded-3xl p-6 border-2 border-forest-900 shadow-lg flex flex-col justify-between transition-transform hover:-translate-y-1">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-3 py-1 rounded-full bg-forest-900 text-white text-xs font-bold">BAB 4</span>
+            <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Tersedia</span>
+          </div>
+          <img
+            src="img/bab4-kehidupan-berbangsa-orde-lama-modern.png"
+            alt="BAB 4 – Kehidupan Berbangsa dan Bernegara Masa Orde Lama Sampai Demokrasi Modern"
+            class="w-full h-36 object-cover rounded-2xl mb-4 border border-forest-900/10"
+          />
+          <h3 class="font-serif text-xl font-bold text-forest-900 mb-2">
+            BAB 4 – Kehidupan Berbangsa dan Bernegara Masa Orde Lama Sampai Demokrasi Modern
+          </h3>
+          <p class="text-xs sm:text-sm text-forest-900/70 leading-relaxed mb-6">
+            Membahas perkembangan politik, pemerintahan, ekonomi, dan sosial sejak Orde Lama, Orde Baru, Reformasi, hingga demokrasi modern.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="bukaBab4Btn"
+          data-feedback="Membuka Materi Lengkap BAB 4 & Kuis 25 Soal"
+          class="btn-interactive w-full bg-forest-900 hover:bg-forest-800 text-white py-3 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow"
+        >
+          <span>Buka Materi BAB 4</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MATERI LENGKAP BAB 1 ==================== -->
+  <main id="materiBab1Section" class="hidden pb-20 px-4 sm:px-6 max-w-4xl mx-auto scroll-mt-6">
+    <div class="sticky top-3 z-30 bg-white/95 backdrop-blur-md border border-forest-900/10 rounded-2xl p-3 mb-8 shadow-md flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="px-3 py-1 rounded-xl bg-forest-900 text-white text-xs font-bold">BAB 1</span>
+        <span class="text-xs sm:text-sm font-semibold text-forest-900">Pendudukan Jepang di Indonesia</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <a href="#subA" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">A. PD II</a>
+        <a href="#subB" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">B. Kebijakan</a>
+        <a href="#subC" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">C. Perlawanan</a>
+        <a href="#subD" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">D. Dampak</a>
+        <a href="#subE" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">E. Akhir</a>
+        <a href="#kuisBab1Section" class="px-3 py-1.5 rounded-lg bg-amberwarm-500 text-white font-semibold hover:opacity-90 transition-opacity">Kuis (25 Soal)</a>
+      </div>
+    </div>
+
+    <div class="bg-forest-100/80 border border-forest-900/10 rounded-3xl p-6 mb-8">
+      <h2 class="font-serif text-2xl sm:text-3xl font-bold text-forest-900 mb-2">
+        BAB 1 – Masa Pendudukan Jepang di Indonesia (1942–1945)
+      </h2>
+      <p class="text-sm sm:text-base text-forest-900/80 leading-relaxed">
+        Menelaah situasi dunia menjelang Perang Dunia II, kebijakan militer dan ekonomi Jepang di Indonesia, perlawanan rakyat di berbagai daerah, dampak pendudukan, serta berakhirnya kekuasaan Jepang pada Agustus 1945.
+      </p>
+    </div>
+
+    <article class="space-y-10 text-forest-900/90 leading-relaxed">
+      <section id="subA" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">A</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Kondisi Dunia Menjelang Perang Dunia II
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab1-kondisi-dunia-pd2.jpg"
+            alt="Kondisi Dunia Menjelang Perang Dunia II"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Situasi global menjelang Perang Dunia II (1939–1945) dan ekspansi militer Jepang untuk menguasai sumber daya alam di Asia.
+          </figcaption>
+        </figure>
+
+        <div class="space-y-4 text-sm sm:text-base">
+          <p>
+            <strong>Perang Dunia II</strong> merupakan perang besar yang berlangsung pada tahun <strong>1939–1945</strong>. Perang ini melibatkan banyak negara di dunia dan terbagi menjadi dua kelompok utama, yaitu <strong>Blok Sekutu</strong> dan <strong>Blok Poros</strong>. Blok Poros terdiri atas <em>Jerman, Italia, dan Jepang</em>, sedangkan Blok Sekutu meliputi <em>Inggris, Prancis, Uni Soviet, Amerika Serikat</em>, dan negara-negara lainnya.
+          </p>
+          <p>
+            Perang Dunia II terjadi karena beberapa faktor, seperti persaingan kekuatan militer, perebutan wilayah kekuasaan, kepentingan politik, dan keinginan negara-negara tertentu untuk memperluas pengaruhnya. Selain itu, ketidakpuasan terhadap hasil <strong>Perjanjian Versailles</strong> setelah Perang Dunia I turut memperburuk keadaan, terutama di Jerman.
+          </p>
+          <p>
+            Di kawasan Asia, Jepang mulai memperluas wilayah kekuasaannya untuk memperoleh bahan mentah dan sumber daya alam yang dibutuhkan bagi kepentingan industri serta militernya. Jepang melakukan ekspansi ke berbagai wilayah Asia, termasuk Asia Tenggara yang kaya akan minyak bumi, karet, dan bahan tambang.
+          </p>
+          <p>
+            Indonesia yang saat itu masih berada di bawah kekuasaan Belanda menjadi salah satu wilayah yang menarik perhatian Jepang karena memiliki kekayaan alam yang melimpah. Pada akhirnya, Jepang menyerang wilayah Hindia Belanda dan berhasil menguasai Indonesia pada <strong>tahun 1942</strong>.
+          </p>
+        </div>
+      </section>
+
+      <section id="subB" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">B</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Kebijakan Pendudukan Jepang di Indonesia
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab1-kebijakan-pendudukan-jepang.png"
+            alt="Kebijakan Pendudukan Jepang di Indonesia"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Kebijakan pemerintahan militer Jepang di Indonesia sejak 1942, mulai dari romusha, propaganda 3A, hingga pengerahan sumber daya alam.
+          </figcaption>
+        </figure>
+
+        <div class="space-y-4 text-sm sm:text-base">
+          <p>
+            Jepang mulai menduduki Indonesia pada <strong>tahun 1942</strong> setelah berhasil mengalahkan kekuatan Belanda. Kedatangan Jepang awalnya disambut oleh sebagian masyarakat karena Jepang membawa propaganda sebagai <strong>"Saudara Tua"</strong> yang akan membebaskan bangsa Asia dari penjajahan bangsa Barat. Namun, kenyataannya Jepang justru menerapkan pemerintahan militer yang sangat ketat.
+          </p>
+          <p>
+            Pemerintahan Jepang membagi wilayah Indonesia menjadi beberapa daerah kekuasaan militer (Angkatan Darat dan Angkatan Laut). Kebijakan tersebut bertujuan untuk mempermudah pengawasan dan mengendalikan masyarakat serta sumber daya alam Indonesia.
+          </p>
+          <p class="font-semibold text-forest-900 pt-2">
+            Beberapa kebijakan Jepang selama menduduki Indonesia antara lain:
+          </p>
+          <ol class="space-y-3 pl-1">
+            <li class="p-3.5 rounded-2xl bg-forest-50 border border-forest-900/10">
+              <strong class="text-forest-900">1. Romusha:</strong> Sistem kerja paksa yang mewajibkan rakyat bekerja untuk kepentingan Jepang, seperti membangun jalan, jembatan, benteng, dan fasilitas militer. Banyak pekerja mengalami kelaparan, penyakit, bahkan meninggal dunia.
+            </li>
+            <li class="p-3.5 rounded-2xl bg-forest-50 border border-forest-900/10">
+              <strong class="text-forest-900">2. Propaganda:</strong> Jepang menyebarkan propaganda melalui <strong>Gerakan 3A</strong> dengan semboyan <em>Jepang Pemimpin Asia, Jepang Pelindung Asia, dan Jepang Cahaya Asia</em>.
+            </li>
+            <li class="p-3.5 rounded-2xl bg-forest-50 border border-forest-900/10">
+              <strong class="text-forest-900">3. Pengerahan Sumber Daya Alam:</strong> Hasil pertanian, perkebunan, dan bahan tambang dimanfaatkan sepenuhnya untuk mendukung kebutuhan perang Jepang.
+            </li>
+            <li class="p-3.5 rounded-2xl bg-forest-50 border border-forest-900/10">
+              <strong class="text-forest-900">4. Organisasi Bentukan Jepang:</strong> Jepang membentuk berbagai organisasi semi-militer dan militer seperti <strong>Seinendan, Keibodan, Heiho, dan PETA</strong> untuk membantu kepentingan militer serta pertahanannya.
+            </li>
+            <li class="p-3.5 rounded-2xl bg-forest-50 border border-forest-900/10">
+              <strong class="text-forest-900">5. Pengawasan Masyarakat:</strong> Jepang membatasi kebebasan rakyat, mengawasi kegiatan masyarakat, dan melakukan pengendalian ketat terhadap media serta informasi.
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="subC" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">C</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Perlawanan Rakyat Indonesia
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab1-perlawanan-rakyat.png"
+            alt="Perlawanan Rakyat Indonesia pada Masa Pendudukan Jepang"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Berbagai perlawanan rakyat di daerah maupun pemberontakan PETA Blitar (14 Februari 1945) melawan penindasan Jepang.
+          </figcaption>
+        </figure>
+
+        <div class="space-y-4 text-sm sm:text-base">
+          <p>
+            Selama masa pendudukan Jepang, kehidupan rakyat Indonesia semakin sulit. Penindasan, kerja paksa, kekurangan makanan, dan berbagai kebijakan yang merugikan masyarakat menimbulkan ketidakpuasan. Kondisi tersebut mendorong munculnya berbagai perlawanan terhadap pemerintahan Jepang.
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            <div class="p-4 rounded-2xl bg-forest-50 border border-forest-900/10">
+              <span class="text-xs font-bold text-amberwarm-500 uppercase">1942 • Aceh</span>
+              <h4 class="font-bold text-forest-900 mt-1">Perlawanan Cot Plieng</h4>
+              <p class="text-xs sm:text-sm text-forest-900/75 mt-1.5">
+                Dipimpin oleh <strong>Teungku Abdul Jalil</strong> pada tahun 1942 sebagai bentuk penolakan terhadap tindakan sewenang-wenang Jepang.
+              </p>
+            </div>
+            <div class="p-4 rounded-2xl bg-forest-50 border border-forest-900/10">
+              <span class="text-xs font-bold text-amberwarm-500 uppercase">1944 • Tasikmalaya</span>
+              <h4 class="font-bold text-forest-900 mt-1">Perlawanan Singaparna</h4>
+              <p class="text-xs sm:text-sm text-forest-900/75 mt-1.5">
+                Dipimpin oleh <strong>K.H. Zainal Mustafa</strong> pada tahun 1944 karena menentang kebijakan yang bertentangan dengan keyakinan masyarakat.
+              </p>
+            </div>
+            <div class="p-4 rounded-2xl bg-forest-50 border border-forest-900/10">
+              <span class="text-xs font-bold text-amberwarm-500 uppercase">14 Feb 1945 • Jawa Timur</span>
+              <h4 class="font-bold text-forest-900 mt-1">Perlawanan PETA Blitar</h4>
+              <p class="text-xs sm:text-sm text-forest-900/75 mt-1.5">
+                Dipimpin oleh <strong>Supriyadi</strong> pada tahun 1945 sebagai bentuk penolakan terhadap penindasan Jepang dan penderitaan pekerja romusha.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="subD" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">D</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Dampak Pendudukan Jepang
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab1-dampak-pendudukan-jepang.png"
+            alt="Dampak Pendudukan Jepang di Indonesia"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Dampak negatif dan positif pendudukan Jepang bagi kehidupan ekonomi, sosial, militer, dan bahasa di Indonesia.
+          </figcaption>
+        </figure>
+
+        <p class="text-sm sm:text-base mb-5">
+          Pendudukan Jepang memberikan berbagai dampak terhadap kehidupan masyarakat Indonesia, baik <strong>dampak negatif</strong> maupun <strong>dampak positif</strong>.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
+          <div class="p-5 rounded-2xl bg-red-50/70 border border-red-900/15">
+            <h4 class="font-bold text-red-950 text-base mb-3">1. Dampak Negatif</h4>
+            <ul class="space-y-2.5 text-red-950/85">
+              <li><strong>Bidang Ekonomi:</strong> Kekurangan bahan makanan dan kemiskinan akibat pengambilan hasil pertanian dan kekayaan alam untuk kebutuhan perang.</li>
+              <li><strong>Bidang Sosial:</strong> Banyak rakyat dipaksa menjadi <em>romusha</em> dalam kondisi berat tanpa perlindungan layak.</li>
+              <li><strong>Bidang Pendidikan:</strong> Pembatasan dan pengawasan ketat serta pengarahan pendidikan untuk kepentingan Jepang.</li>
+              <li><strong>Bidang Politik:</strong> Kebebasan berorganisasi dan menyampaikan pendapat dibatasi.</li>
+            </ul>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-900/15">
+            <h4 class="font-bold text-emerald-950 text-base mb-3">2. Dampak Positif</h4>
+            <ul class="space-y-2.5 text-emerald-950/85">
+              <li><strong>Bidang Militer:</strong> Pengalaman latihan militer bagi pemuda Indonesia melalui organisasi seperti PETA.</li>
+              <li><strong>Bidang Bahasa:</strong> Perkembangan penggunaan bahasa Indonesia karena bahasa Belanda dibatasi.</li>
+              <li><strong>Bidang Pemerintahan:</strong> Kesempatan sebagian rakyat terlibat dalam administrasi pemerintahan.</li>
+              <li><strong>Bidang Nasionalisme:</strong> Menguatnya tekad dan semangat rakyat untuk meraih kemerdekaan.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="subE" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">E</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Akhir Pendudukan Jepang
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab1-akhir-pendudukan-jepang.jpg"
+            alt="Akhir Pendudukan Jepang pada Tahun 1945"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Melemahnya posisi Jepang setelah pengeboman Hiroshima (6 Agustus 1945) dan Nagasaki (9 Agustus 1945) hingga penyerahan diri kepada Sekutu.
+          </figcaption>
+        </figure>
+
+        <div class="space-y-4 text-sm sm:text-base">
+          <p>
+            Menjelang tahun 1945, kekuatan Jepang semakin melemah setelah Amerika Serikat menjatuhkan bom atom di <strong>Hiroshima pada 6 Agustus 1945</strong> dan <strong>Nagasaki pada 9 Agustus 1945</strong>, serta tekanan Sekutu dan Uni Soviet. Pada <strong>15 Agustus 1945</strong>, Jepang mengumumkan menyerah kepada Sekutu.
+          </p>
+          <p>
+            Kekalahan Jepang menciptakan <strong>kekosongan kekuasaan (vacuum of power)</strong> di Indonesia yang dimanfaatkan para tokoh nasional dan golongan muda untuk segera memproklamasikan kemerdekaan Indonesia.
+          </p>
+        </div>
+      </section>
+
+      <section class="bg-forest-900 text-white rounded-3xl p-6 sm:p-9 shadow-xl">
+        <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-amberwarm-200 text-xs font-semibold uppercase tracking-wider mb-3">
+          Rangkuman Utama
+        </span>
+        <h3 class="font-serif text-2xl sm:text-3xl font-semibold mb-3">
+          Kesimpulan BAB 1
+        </h3>
+        <p class="text-white/90 text-sm sm:text-base leading-relaxed">
+          Pendudukan Jepang di Indonesia berlangsung pada tahun <strong>1942–1945</strong>. Selama masa tersebut, rakyat mengalami penderitaan akibat <em>romusha</em>, eksploitasi sumber daya alam, dan pembatasan kebebasan. Berbagai perlawanan muncul, sementara pengalaman organisasi dan kemiliteran menjadi bekal perjuangan. Kekalahan Jepang pada Agustus 1945 membuka jalan bagi Proklamasi Kemerdekaan Indonesia pada <strong>17 Agustus 1945</strong>.
+        </p>
+      </section>
+    </article>
+
+    <!-- Kuis BAB 1 -->
+    <section id="kuisBab1Section" class="mt-14 bg-white rounded-3xl p-6 sm:p-10 shadow-md border-2 border-forest-900/15 scroll-mt-24">
+      <div class="border-b border-forest-900/10 pb-6 mb-6">
+        <span class="inline-block px-3.5 py-1 rounded-full bg-amberwarm-200/70 text-forest-900 text-xs font-bold uppercase tracking-wide mb-2">
+          Evaluasi Akhir BAB 1 • 25 Soal Pilihan Ganda
+        </span>
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-forest-900">
+          Kuis Pendudukan Jepang di Indonesia
+        </h2>
+        <p class="text-xs sm:text-sm text-forest-900/75 mt-2">
+          Lengkapi identitas siswa terlebih dahulu. Setelah seluruh 25 soal selesai dikerjakan, skor otomatis akan langsung dikirimkan ke email guru:
+          <strong class="text-forest-900 underline">citraamelia05@guru.smk.belajar.id</strong>.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-forest-50 p-5 rounded-2xl border border-forest-900/10 mb-8">
+        <div>
+          <label for="siswaNama" class="block text-xs font-bold text-forest-900 uppercase mb-1.5">Nama Lengkap Siswa *</label>
+          <input type="text" id="siswaNama" placeholder="Contoh: Ahmad Rizky" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-forest-900/20 text-sm focus:outline-none focus:border-forest-900" />
+        </div>
+        <div>
+          <label for="siswaKelas" class="block text-xs font-bold text-forest-900 uppercase mb-1.5">Kelas *</label>
+          <input type="text" id="siswaKelas" placeholder="Contoh: XI TKJ 1" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-forest-900/20 text-sm focus:outline-none focus:border-forest-900" />
+        </div>
+        <div>
+          <label for="siswaAbsen" class="block text-xs font-bold text-forest-900 uppercase mb-1.5">No. Absen *</label>
+          <input type="number" id="siswaAbsen" min="1" max="60" placeholder="Contoh: 14" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-forest-900/20 text-sm focus:outline-none focus:border-forest-900" />
+        </div>
+      </div>
+
+      <form id="formKuisBab1" class="space-y-6">
+        <div id="wadahSoalKuis" class="space-y-6"></div>
+        <div id="quizErrorBox" class="hidden p-4 rounded-2xl bg-red-50 border border-red-300 text-red-900 text-xs sm:text-sm font-medium"></div>
+        <div class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-forest-900/10">
+          <span id="progressJawabText" class="text-xs sm:text-sm font-semibold text-forest-900/75">Terjawab: 0 dari 25 soal</span>
+          <button type="submit" id="submitKuisBtn" class="btn-interactive w-full sm:w-auto bg-forest-900 hover:bg-forest-800 text-white font-semibold px-7 py-3.5 rounded-2xl text-sm shadow-lg flex items-center justify-center gap-2">
+            <span>Selesai &amp; Kirim Skor ke Email Guru</span>
+          </button>
+        </div>
+      </form>
+
+      <div id="hasilKuisPanel" class="hidden mt-8 p-6 sm:p-8 rounded-3xl bg-forest-900 text-white space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs uppercase tracking-wider text-amberwarm-200 font-semibold">Hasil Evaluasi BAB 1</span>
+            <h3 id="hasilNamaSiswa" class="font-serif text-2xl font-bold mt-1">Nama Siswa</h3>
+          </div>
+          <div class="bg-white/15 px-5 py-3 rounded-2xl text-center">
+            <span class="block text-xs text-white/80">Skor Akhir</span>
+            <span id="hasilNilaiSkor" class="text-3xl font-extrabold text-amberwarm-200">100</span>
+          </div>
+        </div>
+        <p id="hasilDetailText" class="text-sm text-white/90"></p>
+        <div id="statusPengirimanEmail" class="p-3.5 rounded-xl bg-white/10 text-xs sm:text-sm text-emerald-200 font-medium"></div>
+        <div class="pt-2">
+          <a id="fallbackMailtoLink" href="#" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amberwarm-500 text-white text-xs sm:text-sm font-semibold hover:opacity-95">
+            Buka Aplikasi Email (Cadangan Pengiriman)
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MATERI LENGKAP BAB 2 ==================== -->
+  <main id="materiBab2Section" class="hidden pb-20 px-4 sm:px-6 max-w-4xl mx-auto scroll-mt-6">
+    <div class="sticky top-3 z-30 bg-white/95 backdrop-blur-md border border-forest-900/10 rounded-2xl p-3 mb-8 shadow-md flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="px-3 py-1 rounded-xl bg-forest-900 text-white text-xs font-bold">BAB 2</span>
+        <span class="text-xs sm:text-sm font-semibold text-forest-900">Peristiwa Sekitar Proklamasi (1945)</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <a href="#bab2SubA" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">A. Gerbang</a>
+        <a href="#bab2SubB" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">B. Detik Merdeka</a>
+        <a href="#bab2SubC" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">C. Penyebaran</a>
+        <a href="#bab2SubD" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">D. Sidang PPKI</a>
+        <a href="#bab2SubE" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">E. Reaksi Rakyat</a>
+        <a href="#kuisBab2Section" class="px-3 py-1.5 rounded-lg bg-amberwarm-500 text-white font-semibold hover:opacity-90 transition-opacity">Kuis (25 Soal)</a>
+      </div>
+    </div>
+
+    <div class="bg-forest-100/80 border border-forest-900/10 rounded-3xl p-6 mb-8">
+      <h2 class="font-serif text-2xl sm:text-3xl font-bold text-forest-900 mb-2">
+        BAB 2 – Peristiwa Sekitar Proklamasi (1945)
+      </h2>
+      <p class="text-sm sm:text-base text-forest-900/80 leading-relaxed">
+        Membahas persiapan kemerdekaan melalui BPUPKI dan PPKI, dinamika golongan muda dan golongan tua hingga Peristiwa Rengasdengklok, pembacaan Proklamasi 17 Agustus 1945, penyebaran berita kemerdekaan, sidang PPKI, serta dukungan rakyat.
+      </p>
+    </div>
+
+    <article class="space-y-10 text-forest-900/90 leading-relaxed">
+      <section id="bab2SubA" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">A</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Menuju Gerbang Kemerdekaan Indonesia
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab2-menuju-gerbang-kemerdekaan.jpg"
+            alt="Menuju Gerbang Kemerdekaan Indonesia"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Persiapan kemerdekaan melalui BPUPKI (diumumkan 1 Maret 1945) dan PPKI (dibentuk 7 Agustus 1945) di tengah melemahnya Jepang.
+          </figcaption>
+        </figure>
+
+        <div class="space-y-4 text-sm sm:text-base">
+          <p>
+            Pada <strong>1 Maret 1945</strong>, Jepang mengumumkan rencana pembentukan <strong>BPUPKI</strong> yang diresmikan pada <strong>28 Mei 1945</strong> dengan <strong>Dr. Radjiman Wedyodiningrat</strong> sebagai ketua. Sidang pertama (29 Mei–1 Juni 1945) membahas dasar negara, sementara sidang kedua (10–17 Juli 1945) membahas rancangan UUD dan ketatanegaraan.
+          </p>
+          <p>
+            Selanjutnya dibentuk <strong>PPKI</strong> pada <strong>7 Agustus 1945</strong>. Setelah bom atom di Hiroshima (6 Agustus) dan Nagasaki (9 Agustus), Jepang menyerah pada <strong>15 Agustus 1945</strong> sehingga membuka peluang besar bagi bangsa Indonesia menentukan kemerdekaannya sendiri.
+          </p>
+        </div>
+      </section>
+
+      <section id="bab2SubB" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">B</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Detik-Detik Menuju Indonesia Merdeka
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab2-detik-detik-merdeka.png"
+            alt="Detik-Detik Menuju Indonesia Merdeka"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Peristiwa Rengasdengklok (16 Agustus 1945), perumusan teks proklamasi, dan pembacaan Proklamasi 17 Agustus 1945.
+          </figcaption>
+        </figure>
+
+        <div class="space-y-4 text-sm sm:text-base">
+          <p>
+            Golongan muda mendesak agar proklamasi segera dilakukan tanpa campur tangan Jepang dan membawa Soekarno-Hatta ke <strong>Rengasdengklok</strong> pada 16 Agustus 1945. Setelah jaminan <strong>Ahmad Soebardjo</strong>, naskah proklamasi dirumuskan di rumah <strong>Laksamana Tadashi Maeda</strong>, diketik <strong>Sayuti Melik</strong>, dan dibacakan pada <strong>17 Agustus 1945</strong> di Jl. Pegangsaan Timur No. 56, Jakarta.
+          </p>
+        </div>
+      </section>
+
+      <section id="bab2SubC" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">C</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Penyebarluasan Berita Proklamasi Kemerdekaan
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab2-penyebarluasan-berita-proklamasi.png"
+            alt="Penyebarluasan Berita Proklamasi Kemerdekaan"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Berita Proklamasi disebarkan melalui siaran radio (Domei), surat kabar (Soeara Asia), pamflet/poster, dan penyampaian langsung oleh pemuda.
+          </figcaption>
+        </figure>
+
+        <p class="text-sm sm:text-base">
+          Penyebaran kabar kemerdekaan dilakukan melalui radio, surat kabar nasional, pamflet dan coretan di ruang publik, serta komunikasi langsung ke berbagai daerah agar seluruh rakyat Indonesia mengetahui bahwa Indonesia telah merdeka.
+        </p>
+      </section>
+
+      <section id="bab2SubD" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">D</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Pembentukan PPKI dan Pengesahan Kemerdekaan
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab2-pembentukan-ppki-pengesahan.png"
+            alt="Pembentukan PPKI dan Pengesahan Kemerdekaan"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Sidang PPKI (18, 19, dan 22 Agustus 1945) mengesahkan UUD 1945, memilih Presiden &amp; Wakil Presiden, serta menata dasar pemerintahan RI.
+          </figcaption>
+        </figure>
+
+        <p class="text-sm sm:text-base">
+          Pada <strong>18 Agustus 1945</strong>, PPKI mengesahkan <strong>UUD 1945</strong> serta memilih <strong>Ir. Soekarno</strong> sebagai Presiden dan <strong>Drs. Mohammad Hatta</strong> sebagai Wakil Presiden RI, dilanjutkan sidang 19 dan 22 Agustus 1945 untuk melengkapi struktur awal negara.
+        </p>
+      </section>
+
+      <section id="bab2SubE" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">E</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Reaksi dan Dukungan Rakyat
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab2-reaksi-dukungan-rakyat.png"
+            alt="Reaksi dan Dukungan Rakyat terhadap Proklamasi"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Dukungan rakyat diwujudkan melalui pengibaran Merah Putih, rapat raksasa, pengambilalihan kantor/fasilitas, dan perjuangan mempertahankan kemerdekaan.
+          </figcaption>
+        </figure>
+
+        <p class="text-sm sm:text-base">
+          Masyarakat dan pemuda di berbagai daerah menyambut Proklamasi dengan mengibarkan Merah Putih, menggelar rapat/aksi kemerdekaan, mengambil alih kantor dan sarana vital dari Jepang, serta bersiap mempertahankan kemerdekaan.
+        </p>
+      </section>
+
+      <section class="bg-forest-900 text-white rounded-3xl p-6 sm:p-9 shadow-xl">
+        <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-amberwarm-200 text-xs font-semibold uppercase tracking-wider mb-3">
+          Rangkuman Utama
+        </span>
+        <h3 class="font-serif text-2xl sm:text-3xl font-semibold mb-3">
+          Kesimpulan BAB 2
+        </h3>
+        <p class="text-white/90 text-sm sm:text-base leading-relaxed">
+          Proklamasi <strong>17 Agustus 1945</strong> menjadi puncak persiapan kemerdekaan dan diperkuat oleh pengesahan UUD 1945, pemilihan Soekarno–Hatta oleh PPKI, penyebaran berita ke seluruh negeri, serta dukungan nyata rakyat Indonesia.
+        </p>
+      </section>
+    </article>
+
+    <!-- Kuis BAB 2 -->
+    <section id="kuisBab2Section" class="mt-14 bg-white rounded-3xl p-6 sm:p-10 shadow-md border-2 border-forest-900/15 scroll-mt-24">
+      <div class="border-b border-forest-900/10 pb-6 mb-6">
+        <span class="inline-block px-3.5 py-1 rounded-full bg-amberwarm-200/70 text-forest-900 text-xs font-bold uppercase tracking-wide mb-2">
+          Evaluasi Akhir BAB 2 • 25 Soal Pilihan Ganda
+        </span>
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-forest-900">
+          Kuis Peristiwa Sekitar Proklamasi (1945)
+        </h2>
+        <p class="text-xs sm:text-sm text-forest-900/75 mt-2">
+          Lengkapi identitas siswa terlebih dahulu. Setelah seluruh 25 soal selesai dikerjakan, skor otomatis akan langsung dikirimkan ke email guru:
+          <strong class="text-forest-900 underline">citraamelia05@guru.smk.belajar.id</strong>.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-forest-50 p-5 rounded-2xl border border-forest-900/10 mb-8">
+        <div>
+          <label for="siswaNamaBab2" class="block text-xs font-bold text-forest-900 uppercase mb-1.5">Nama Lengkap Siswa *</label>
+          <input type="text" id="siswaNamaBab2" placeholder="Contoh: Siti Nurhaliza" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-forest-900/20 text-sm focus:outline-none focus:border-forest-900" />
+        </div>
+        <div>
+          <label for="siswaKelasBab2" class="block text-xs font-bold text-forest-900 uppercase mb-1.5">Kelas *</label>
+          <input type="text" id="siswaKelasBab2" placeholder="Contoh: XI AKL 2" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-forest-900/20 text-sm focus:outline-none focus:border-forest-900" />
+        </div>
+        <div>
+          <label for="siswaAbsenBab2" class="block text-xs font-bold text-forest-900 uppercase mb-1.5">No. Absen *</label>
+          <input type="number" id="siswaAbsenBab2" min="1" max="60" placeholder="Contoh: 08" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-forest-900/20 text-sm focus:outline-none focus:border-forest-900" />
+        </div>
+      </div>
+
+      <form id="formKuisBab2" class="space-y-6">
+        <div id="wadahSoalKuisBab2" class="space-y-6"></div>
+        <div id="quizErrorBoxBab2" class="hidden p-4 rounded-2xl bg-red-50 border border-red-300 text-red-900 text-xs sm:text-sm font-medium"></div>
+        <div class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-forest-900/10">
+          <span id="progressJawabTextBab2" class="text-xs sm:text-sm font-semibold text-forest-900/75">Terjawab: 0 dari 25 soal</span>
+          <button type="submit" id="submitKuisBab2Btn" class="btn-interactive w-full sm:w-auto bg-forest-900 hover:bg-forest-800 text-white font-semibold px-7 py-3.5 rounded-2xl text-sm shadow-lg flex items-center justify-center gap-2">
+            <span>Selesai &amp; Kirim Skor ke Email Guru</span>
+          </button>
+        </div>
+      </form>
+
+      <div id="hasilKuisPanelBab2" class="hidden mt-8 p-6 sm:p-8 rounded-3xl bg-forest-900 text-white space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs uppercase tracking-wider text-amberwarm-200 font-semibold">Hasil Evaluasi BAB 2</span>
+            <h3 id="hasilNamaSiswaBab2" class="font-serif text-2xl font-bold mt-1">Nama Siswa</h3>
+          </div>
+          <div class="bg-white/15 px-5 py-3 rounded-2xl text-center">
+            <span class="block text-xs text-white/80">Skor Akhir</span>
+            <span id="hasilNilaiSkorBab2" class="text-3xl font-extrabold text-amberwarm-200">100</span>
+          </div>
+        </div>
+        <p id="hasilDetailTextBab2" class="text-sm text-white/90"></p>
+        <div id="statusPengirimanEmailBab2" class="p-3.5 rounded-xl bg-white/10 text-xs sm:text-sm text-emerald-200 font-medium"></div>
+        <div class="pt-2">
+          <a id="fallbackMailtoLinkBab2" href="#" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amberwarm-500 text-white text-xs sm:text-sm font-semibold hover:opacity-95">
+            Buka Aplikasi Email (Cadangan Pengiriman)
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MATERI LENGKAP BAB 3 ==================== -->
+  <main id="materiBab3Section" class="hidden pb-20 px-4 sm:px-6 max-w-4xl mx-auto scroll-mt-6">
+    <div class="sticky top-3 z-30 bg-white/95 backdrop-blur-md border border-forest-900/10 rounded-2xl p-3 mb-8 shadow-md flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="px-3 py-1 rounded-xl bg-forest-900 text-white text-xs font-bold">BAB 3</span>
+        <span class="text-xs sm:text-sm font-semibold text-forest-900">Strategi Menjaga Kemerdekaan (1945–1949)</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <a href="#bab3SubA" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">A. Sekutu &amp; NICA</a>
+        <a href="#bab3SubB" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">B. Bersenjata</a>
+        <a href="#bab3SubC" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">C. Diplomasi</a>
+        <a href="#bab3SubD" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">D. Agresi Militer</a>
+        <a href="#kuisBab3Section" class="px-3 py-1.5 rounded-lg bg-amberwarm-500 text-white font-semibold hover:opacity-90 transition-opacity">Kuis (25 Soal)</a>
+      </div>
+    </div>
+
+    <div class="bg-forest-100/80 border border-forest-900/10 rounded-3xl p-6 mb-8">
+      <h2 class="font-serif text-2xl sm:text-3xl font-bold text-forest-900 mb-2">
+        BAB 3 – Strategi Bangsa dalam Menjaga Kemerdekaan (1945–1949)
+      </h2>
+      <p class="text-sm sm:text-base text-forest-900/80 leading-relaxed">
+        Menelusuri kedatangan Sekutu dan NICA, perjuangan bersenjata di berbagai daerah, jalur diplomasi internasional, hingga Agresi Militer Belanda dan pengakuan kedaulatan pada 27 Desember 1949.
+      </p>
+    </div>
+
+    <article class="space-y-10 text-forest-900/90 leading-relaxed">
+      <section id="bab3SubA" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">A</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Kedatangan Sekutu ke Indonesia Pasca Kemerdekaan
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab3-kedatangan-sekutu.png"
+            alt="Kedatangan Sekutu ke Indonesia Pasca Kemerdekaan"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Kedatangan pasukan Sekutu (AFNEI) pada September 1945 yang diboncengi NICA serta memicu ketegangan termasuk Insiden Hotel Yamato.
+          </figcaption>
+        </figure>
+
+        <p class="text-sm sm:text-base">
+          Pada <strong>September 1945</strong>, pasukan Sekutu di bawah komando <strong>AFNEI</strong> datang ke Indonesia dengan membawa <strong>NICA</strong> yang berusaha mengembalikan kekuasaan kolonial Belanda, sehingga memicu perlawanan rakyat seperti Insiden Bendera di Hotel Yamato, Surabaya (19 September 1945).
+        </p>
+      </section>
+
+      <section id="bab3SubB" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">B</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Perlawanan Bersenjata Mempertahankan Kemerdekaan
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab3-perlawanan-bersenjata.png"
+            alt="Perlawanan Bersenjata Mempertahankan Kemerdekaan"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Pertempuran Surabaya (10 November 1945), Bandung Lautan Api (23 Maret 1946), Palagan Ambarawa, dan Medan Area.
+          </figcaption>
+        </figure>
+
+        <p class="text-sm sm:text-base">
+          Rakyat dan pejuang melakukan perlawanan bersenjata di berbagai daerah, antara lain <strong>Pertempuran Surabaya (10 November 1945)</strong>, <strong>Bandung Lautan Api (23 Maret 1946)</strong>, <strong>Palagan Ambarawa</strong> di bawah Kolonel Soedirman, serta <strong>Pertempuran Medan Area</strong>.
+        </p>
+      </section>
+
+      <section id="bab3SubC" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">C</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Diplomasi di Tengah Revolusi
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab3-diplomasi-revolusi.png"
+            alt="Diplomasi di Tengah Revolusi"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Perjuangan diplomasi melalui Perjanjian Linggarjati, Perjanjian Renville, dan Konferensi Meja Bundar (KMB).
+          </figcaption>
+        </figure>
+
+        <p class="text-sm sm:text-base">
+          Jalur diplomasi ditempuh melalui <strong>Perjanjian Linggarjati</strong>, <strong>Perjanjian Renville</strong>, dan <strong>Konferensi Meja Bundar (KMB)</strong> di Den Haag dengan dukungan perhatian internasional hingga tercapainya penyerahan kedaulatan kepada RIS pada <strong>27 Desember 1949</strong>.
+        </p>
+      </section>
+
+      <section id="bab3SubD" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">D</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Agresi Militer Belanda di Indonesia
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab3-agresi-militer-belanda.png"
+            alt="Agresi Militer Belanda di Indonesia"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Agresi Militer Belanda I &amp; II, pembentukan PDRI, perang gerilya, dan Serangan Umum 1 Maret 1949.
+          </figcaption>
+        </figure>
+
+        <p class="text-sm sm:text-base">
+          Belanda melancarkan <strong>Agresi Militer Belanda I (21 Juli 1947)</strong> dan <strong>Agresi Militer Belanda II (19 Desember 1948)</strong>. Pemerintah RI tetap bertahan lewat <strong>PDRI</strong> di Sumatra Barat, perang gerilya, dan <strong>Serangan Umum 1 Maret 1949</strong> di Yogyakarta.
+        </p>
+      </section>
+
+      <section class="bg-forest-900 text-white rounded-3xl p-6 sm:p-9 shadow-xl">
+        <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-amberwarm-200 text-xs font-semibold uppercase tracking-wider mb-3">
+          Rangkuman Utama
+        </span>
+        <h3 class="font-serif text-2xl sm:text-3xl font-semibold mb-3">
+          Kesimpulan BAB 3
+        </h3>
+        <p class="text-white/90 text-sm sm:text-base leading-relaxed">
+          Kemerdekaan Indonesia dipertahankan melalui gabungan perlawanan bersenjata dan diplomasi hingga pengakuan kedaulatan pada <strong>27 Desember 1949</strong>.
+        </p>
+      </section>
+    </article>
+
+    <!-- Kuis BAB 3 -->
+    <section id="kuisBab3Section" class="mt-14 bg-white rounded-3xl p-6 sm:p-10 shadow-md border-2 border-forest-900/15 scroll-mt-24">
+      <div class="border-b border-forest-900/10 pb-6 mb-6">
+        <span class="inline-block px-3.5 py-1 rounded-full bg-amberwarm-200/70 text-forest-900 text-xs font-bold uppercase tracking-wide mb-2">
+          Evaluasi Akhir BAB 3 • 25 Soal Pilihan Ganda
+        </span>
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-forest-900">
+          Kuis Strategi Bangsa dalam Menjaga Kemerdekaan
+        </h2>
+        <p class="text-xs sm:text-sm text-forest-900/75 mt-2">
+          Lengkapi identitas siswa terlebih dahulu. Setelah seluruh 25 soal selesai dikerjakan, skor otomatis akan langsung dikirimkan ke email guru:
+          <strong class="text-forest-900 underline">citraamelia05@guru.smk.belajar.id</strong>.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-forest-50 p-5 rounded-2xl border border-forest-900/10 mb-8">
+        <div>
+          <label for="siswaNamaBab3" class="block text-xs font-bold text-forest-900 uppercase mb-1.5">Nama Lengkap Siswa *</label>
+          <input type="text" id="siswaNamaBab3" placeholder="Contoh: Bagas Pratama" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-forest-900/20 text-sm focus:outline-none focus:border-forest-900" />
+        </div>
+        <div>
+          <label for="siswaKelasBab3" class="block text-xs font-bold text-forest-900 uppercase mb-1.5">Kelas *</label>
+          <input type="text" id="siswaKelasBab3" placeholder="Contoh: XI RPL 1" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-forest-900/20 text-sm focus:outline-none focus:border-forest-900" />
+        </div>
+        <div>
+          <label for="siswaAbsenBab3" class="block text-xs font-bold text-forest-900 uppercase mb-1.5">No. Absen *</label>
+          <input type="number" id="siswaAbsenBab3" min="1" max="60" placeholder="Contoh: 05" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-forest-900/20 text-sm focus:outline-none focus:border-forest-900" />
+        </div>
+      </div>
+
+      <form id="formKuisBab3" class="space-y-6">
+        <div id="wadahSoalKuisBab3" class="space-y-6"></div>
+        <div id="quizErrorBoxBab3" class="hidden p-4 rounded-2xl bg-red-50 border border-red-300 text-red-900 text-xs sm:text-sm font-medium"></div>
+        <div class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-forest-900/10">
+          <span id="progressJawabTextBab3" class="text-xs sm:text-sm font-semibold text-forest-900/75">Terjawab: 0 dari 25 soal</span>
+          <button type="submit" id="submitKuisBab3Btn" class="btn-interactive w-full sm:w-auto bg-forest-900 hover:bg-forest-800 text-white font-semibold px-7 py-3.5 rounded-2xl text-sm shadow-lg flex items-center justify-center gap-2">
+            <span>Selesai &amp; Kirim Skor ke Email Guru</span>
+          </button>
+        </div>
+      </form>
+
+      <div id="hasilKuisPanelBab3" class="hidden mt-8 p-6 sm:p-8 rounded-3xl bg-forest-900 text-white space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs uppercase tracking-wider text-amberwarm-200 font-semibold">Hasil Evaluasi BAB 3</span>
+            <h3 id="hasilNamaSiswaBab3" class="font-serif text-2xl font-bold mt-1">Nama Siswa</h3>
+          </div>
+          <div class="bg-white/15 px-5 py-3 rounded-2xl text-center">
+            <span class="block text-xs text-white/80">Skor Akhir</span>
+            <span id="hasilNilaiSkorBab3" class="text-3xl font-extrabold text-amberwarm-200">100</span>
+          </div>
+        </div>
+        <p id="hasilDetailTextBab3" class="text-sm text-white/90"></p>
+        <div id="statusPengirimanEmailBab3" class="p-3.5 rounded-xl bg-white/10 text-xs sm:text-sm text-emerald-200 font-medium"></div>
+        <div class="pt-2">
+          <a id="fallbackMailtoLinkBab3" href="#" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amberwarm-500 text-white text-xs sm:text-sm font-semibold hover:opacity-95">
+            Buka Aplikasi Email (Cadangan Pengiriman)
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MATERI LENGKAP BAB 4 ==================== -->
+  <main id="materiBab4Section" class="hidden pb-20 px-4 sm:px-6 max-w-4xl mx-auto scroll-mt-6">
+    <div class="sticky top-3 z-30 bg-white/95 backdrop-blur-md border border-forest-900/10 rounded-2xl p-3 mb-8 shadow-md flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="px-3 py-1 rounded-xl bg-forest-900 text-white text-xs font-bold">BAB 4</span>
+        <span class="text-xs sm:text-sm font-semibold text-forest-900">Orde Lama Sampai Demokrasi Modern</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <a href="#bab4SubA" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">A. Orde Lama</a>
+        <a href="#bab4SubB" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">B. Orde Baru</a>
+        <a href="#bab4SubC" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">C. Reformasi</a>
+        <a href="#bab4SubD" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-900 hover:text-white font-medium transition-colors">D. Demokrasi Modern</a>
+        <a href="#kuisBab4Section" class="px-3 py-1.5 rounded-lg bg-amberwarm-500 text-white font-semibold hover:opacity-90 transition-opacity">Kuis (25 Soal)</a>
+      </div>
+    </div>
+
+    <div class="bg-forest-100/80 border border-forest-900/10 rounded-3xl p-6 mb-8">
+      <h2 class="font-serif text-2xl sm:text-3xl font-bold text-forest-900 mb-2">
+        BAB 4 – Kehidupan Berbangsa dan Bernegara Masa Orde Lama Sampai Demokrasi Modern
+      </h2>
+      <p class="text-sm sm:text-base text-forest-900/80 leading-relaxed">
+        Membahas dinamika politik, pemerintahan, ekonomi, dan kehidupan sosial Indonesia sejak masa Orde Lama (1945–1966), Orde Baru (1966–1998), Reformasi (1998–sekarang), hingga penguatan demokrasi modern.
+      </p>
+    </div>
+
+    <article class="space-y-10 text-forest-900/90 leading-relaxed">
+      <section id="bab4SubA" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">A</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Kehidupan Bangsa Indonesia pada Masa Orde Lama (1945–1966)
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab4-masa-orde-lama.png"
+            alt="Kehidupan Bangsa Indonesia pada Masa Orde Lama"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Masa Orde Lama (1945–1966) meliputi Demokrasi Liberal, Dekret Presiden 5 Juli 1959, Demokrasi Terpimpin, hingga Supersemar (11 Maret 1966).
+          </figcaption>
+        </figure>
+
+        <p class="text-sm sm:text-base">
+          Meliputi periode <strong>Demokrasi Liberal (1950–1959)</strong> dengan Pemilu 1955 dan pergantian kabinet, hingga <strong>Demokrasi Terpimpin (1959–1965)</strong> setelah <strong>Dekret Presiden 5 Juli 1959</strong> dan berakhirnya masa Orde Lama melalui dinamika 1965–1966.
+        </p>
+      </section>
+
+      <section id="bab4SubB" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">B</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Kehidupan Bangsa Indonesia pada Masa Orde Baru (1966–1998)
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab4-masa-orde-baru.png"
+            alt="Kehidupan Bangsa Indonesia pada Masa Orde Baru"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Pemerintahan Orde Baru (1966–1998) dengan fokus stabilitas dan Repelita hingga berakhir pada 21 Mei 1998.
+          </figcaption>
+        </figure>
+
+        <p class="text-sm sm:text-base">
+          Berfokus pada stabilitas nasional dan pembangunan melalui <strong>Repelita</strong> hingga swasembada beras 1984, namun diwarnai KKN, pembatasan kebebasan, dan krisis moneter 1997 yang berujung pengunduran diri Presiden Soeharto pada <strong>21 Mei 1998</strong>.
+        </p>
+      </section>
+
+      <section id="bab4SubC" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">C</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Kehidupan Bangsa Indonesia pada Masa Reformasi (1998–Sekarang)
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab4-masa-reformasi.png"
+            alt="Kehidupan Bangsa Indonesia pada Masa Reformasi"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Era Reformasi (sejak 1998) ditandai keterbukaan politik, empat kali amandemen UUD 1945 (1999–2002), dan pemilu presiden langsung (2004).
+          </figcaption>
+        </figure>
+
+        <p class="text-sm sm:text-base">
+          Ditandai keterbukaan pers dan demokrasi, empat kali <strong>Amandemen UUD 1945 (1999–2002)</strong>, pemilihan presiden langsung pertama tahun <strong>2004</strong>, serta tantangan korupsi, politik uang, hoaks, dan ketimpangan sosial.
+        </p>
+      </section>
+
+      <section id="bab4SubD" class="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-forest-900/10 scroll-mt-24">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-forest-900 text-white font-serif font-bold flex items-center justify-center">D</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-forest-900">
+            Kehidupan Berbangsa dan Bernegara pada Masa Demokrasi Modern
+          </h3>
+        </div>
+
+        <figure class="rounded-2xl overflow-hidden border border-forest-900/10 bg-forest-50 my-6">
+          <img
+            src="img/bab4-demokrasi-modern.png"
+            alt="Kehidupan Berbangsa dan Bernegara pada Masa Demokrasi Modern"
+            class="w-full h-52 sm:h-64 object-cover"
+          />
+          <figcaption class="p-3 text-xs text-forest-900/75 font-medium">
+            Demokrasi modern menekankan kedaulatan rakyat, supremasi hukum, HAM, partisipasi publik, dan literasi digital.
+          </figcaption>
+        </figure>
+
+        <p class="text-sm sm:text-base">
+          Menekankan kedaulatan rakyat berdasarkan konstitusi, penegakan hukum, perlindungan HAM, partisipasi warga negara, serta <strong>literasi digital</strong> di tengah arus informasi modern.
+        </p>
+      </section>
+
+      <section class="bg-forest-900 text-white rounded-3xl p-6 sm:p-9 shadow-xl">
+        <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-amberwarm-200 text-xs font-semibold uppercase tracking-wider mb-3">
+          Rangkuman Utama
+        </span>
+        <h3 class="font-serif text-2xl sm:text-3xl font-semibold mb-3">
+          Kesimpulan BAB 4
+        </h3>
+        <p class="text-white/90 text-sm sm:text-base leading-relaxed">
+          Perjalanan ketatanegaraan Indonesia dari Orde Lama, Orde Baru, Reformasi, hingga demokrasi modern menuntut pemerintah yang bertanggung jawab serta warga negara yang kritis, aktif, dan menghargai hak sesama.
+        </p>
+      </section>
+    </article>
+
+    <!-- Kuis BAB 4 -->
+    <section id="kuisBab4Section" class="mt-14 bg-white rounded-3xl p-6 sm:p-10 shadow-md border-2 border-forest-900/15 scroll-mt-24">
+      <div class="border-b border-forest-900/10 pb-6 mb-6">
+        <span class="inline-block px-3.5 py-1 rounded-full bg-amberwarm-200/70 text-forest-900 text-xs font-bold uppercase tracking-wide mb-2">
+          Evaluasi Akhir BAB 4 • 25 Soal Pilihan Ganda
+        </span>
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-forest-900">
+          Kuis Kehidupan Berbangsa dan Bernegara Masa Orde Lama Sampai Demokrasi Modern
+        </h2>
+        <p class="text-xs sm:text-sm text-forest-900/75 mt-2">
+          Lengkapi identitas siswa terlebih dahulu. Setelah seluruh 25 soal selesai dikerjakan, skor otomatis akan langsung dikirimkan ke email guru:
+          <strong class="text-forest-900 underline">citraamelia05@guru.smk.belajar.id</strong>.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-forest-50 p-5 rounded-2xl border border-forest-900/10 mb-8">
+        <div>
+          <label for="siswaNamaBab4" class="block text-xs font-bold text-forest-900 uppercase mb-1.5">Nama Lengkap Siswa *</label>
+          <input type="text" id="siswaNamaBab4" placeholder="Contoh: Nadia Putri" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-forest-900/20 text-sm focus:outline-none focus:border-forest-900" />
+        </div>
+        <div>
+          <label for="siswaKelasBab4" class="block text-xs font-bold text-forest-900 uppercase mb-1.5">Kelas *</label>
+          <input type="text" id="siswaKelasBab4" placeholder="Contoh: XI MM 1" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-forest-900/20 text-sm focus:outline-none focus:border-forest-900" />
+        </div>
+        <div>
+          <label for="siswaAbsenBab4" class="block text-xs font-bold text-forest-900 uppercase mb-1.5">No. Absen *</label>
+          <input type="number" id="siswaAbsenBab4" min="1" max="60" placeholder="Contoh: 19" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-forest-900/20 text-sm focus:outline-none focus:border-forest-900" />
+        </div>
+      </div>
+
+      <form id="formKuisBab4" class="space-y-6">
+        <div id="wadahSoalKuisBab4" class="space-y-6"></div>
+        <div id="quizErrorBoxBab4" class="hidden p-4 rounded-2xl bg-red-50 border border-red-300 text-red-900 text-xs sm:text-sm font-medium"></div>
+        <div class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-forest-900/10">
+          <span id="progressJawabTextBab4" class="text-xs sm:text-sm font-semibold text-forest-900/75">Terjawab: 0 dari 25 soal</span>
+          <button type="submit" id="submitKuisBab4Btn" class="btn-interactive w-full sm:w-auto bg-forest-900 hover:bg-forest-800 text-white font-semibold px-7 py-3.5 rounded-2xl text-sm shadow-lg flex items-center justify-center gap-2">
+            <span>Selesai &amp; Kirim Skor ke Email Guru</span>
+          </button>
+        </div>
+      </form>
+
+      <div id="hasilKuisPanelBab4" class="hidden mt-8 p-6 sm:p-8 rounded-3xl bg-forest-900 text-white space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs uppercase tracking-wider text-amberwarm-200 font-semibold">Hasil Evaluasi BAB 4</span>
+            <h3 id="hasilNamaSiswaBab4" class="font-serif text-2xl font-bold mt-1">Nama Siswa</h3>
+          </div>
+          <div class="bg-white/15 px-5 py-3 rounded-2xl text-center">
+            <span class="block text-xs text-white/80">Skor Akhir</span>
+            <span id="hasilNilaiSkorBab4" class="text-3xl font-extrabold text-amberwarm-200">100</span>
+          </div>
+        </div>
+        <p id="hasilDetailTextBab4" class="text-sm text-white/90"></p>
+        <div id="statusPengirimanEmailBab4" class="p-3.5 rounded-xl bg-white/10 text-xs sm:text-sm text-emerald-200 font-medium"></div>
+        <div class="pt-2">
+          <a id="fallbackMailtoLinkBab4" href="#" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amberwarm-500 text-white text-xs sm:text-sm font-semibold hover:opacity-95">
+            Buka Aplikasi Email (Cadangan Pengiriman)
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Interaktif -->
+  <div id="toastBox" role="status" aria-live="polite" class="fixed bottom-6 right-6 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
+    <div class="bg-forest-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-white/15 flex items-center gap-3 text-xs sm:text-sm font-medium">
+      <span class="w-2.5 h-2.5 rounded-full bg-amberwarm-500 animate-ping"></span>
+      <span id="toastText">Aksi berhasil dijalankan</span>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('.btn-interactive').forEach((button) => {
+      button.addEventListener('click', function (e) {
+        const rect = this.getBoundingClientRect();
+        const circle = document.createElement('span');
+        const diameter = Math.max(rect.width, rect.height);
+        const radius = diameter / 2;
+
+        circle.style.width = circle.style.height = `${diameter}px`;
+        circle.style.left = `${e.clientX - rect.left - radius}px`;
+        circle.style.top = `${e.clientY - rect.top - radius}px`;
+        circle.classList.add('ripple-circle');
+        if (this.classList.contains('ripple-dark')) circle.classList.add('ripple-dark');
+
+        const existingRipple = this.querySelector('.ripple-circle');
+        if (existingRipple) existingRipple.remove();
+        this.appendChild(circle);
+
+        const message = this.getAttribute('data-feedback');
+        if (message) showToast(message);
+      });
+    });
+
+    const materiBtn = document.getElementById('materiBtn');
+    const materiMenu = document.getElementById('materiMenu');
+    const materiChevron = document.getElementById('materiChevron');
+
+    function toggleDropdown(forceClose = false) {
+      const isHidden = materiMenu.classList.contains('hidden');
+      if (forceClose || !isHidden) {
+        materiMenu.classList.add('opacity-0', 'scale-95');
+        materiChevron.classList.remove('rotate-180');
+        materiBtn.setAttribute('aria-expanded', 'false');
+        setTimeout(() => materiMenu.classList.add('hidden'), 200);
+      } else {
+        materiMenu.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          materiMenu.classList.remove('opacity-0', 'scale-95');
+          materiMenu.classList.add('opacity-100', 'scale-100');
+          materiChevron.classList.add('rotate-180');
+          materiBtn.setAttribute('aria-expanded', 'true');
+        });
+      }
+    }
+
+    materiBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleDropdown();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('materiDropdownWrapper').contains(e.target)) {
+        toggleDropdown(true);
+      }
+    });
+
+    const toastBox = document.getElementById('toastBox');
+    const toastText = document.getElementById('toastText');
+    let toastTimeout = null;
+
+    function showToast(message) {
+      if (!toastBox || !toastText) return;
+      toastText.textContent = message;
+      toastBox.classList.remove('opacity-0', 'translate-y-4');
+      toastBox.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastBox.classList.remove('opacity-100', 'translate-y-0');
+        toastBox.classList.add('opacity-0', 'translate-y-4');
+      }, 2400);
+    }
+
+    const pilihanBabSection = document.getElementById('pilihanBabSection');
+    const materiBab1Section = document.getElementById('materiBab1Section');
+    const materiBab2Section = document.getElementById('materiBab2Section');
+    const materiBab3Section = document.getElementById('materiBab3Section');
+    const materiBab4Section = document.getElementById('materiBab4Section');
+
+    function sembunyikanSemuaMateri() {
+      materiBab1Section.classList.add('hidden');
+      materiBab2Section.classList.add('hidden');
+      materiBab3Section.classList.add('hidden');
+      materiBab4Section.classList.add('hidden');
+    }
+
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -20px 0px' }
+    );
+
+    function aktifkanAnimasiReveal(container) {
+      if (!container) return;
+      container.querySelectorAll('section, .grid > div, figure').forEach((el, idx) => {
+        el.classList.add('reveal-on-scroll');
+        el.style.transitionDelay = `${Math.min(idx * 45, 240)}ms`;
+        if (el.getBoundingClientRect().top < window.innerHeight * 0.96) {
+          requestAnimationFrame(() => el.classList.add('is-visible'));
+        } else {
+          revealObserver.observe(el);
+        }
+      });
+    }
+
+    const scrollProgressBar = document.getElementById('scrollProgressBar');
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!scrollProgressBar) return;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = docHeight > 0 ? Math.min(Math.max((window.scrollY / docHeight) * 100, 0), 100) : 0;
+        scrollProgressBar.style.width = `${progress}%`;
+      },
+      { passive: true }
+    );
+
+    document.getElementById('ctaMulaiBelajar').addEventListener('click', () => {
+      pilihanBabSection.classList.remove('hidden');
+      aktifkanAnimasiReveal(pilihanBabSection);
+      pilihanBabSection.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('bukaBab1Btn').addEventListener('click', () => {
+      sembunyikanSemuaMateri();
+      materiBab1Section.classList.remove('hidden');
+      aktifkanAnimasiReveal(materiBab1Section);
+      materiBab1Section.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('bukaBab2Btn').addEventListener('click', () => {
+      sembunyikanSemuaMateri();
+      materiBab2Section.classList.remove('hidden');
+      aktifkanAnimasiReveal(materiBab2Section);
+      materiBab2Section.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('bukaBab3Btn').addEventListener('click', () => {
+      sembunyikanSemuaMateri();
+      materiBab3Section.classList.remove('hidden');
+      aktifkanAnimasiReveal(materiBab3Section);
+      materiBab3Section.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('bukaBab4Btn').addEventListener('click', () => {
+      sembunyikanSemuaMateri();
+      materiBab4Section.classList.remove('hidden');
+      aktifkanAnimasiReveal(materiBab4Section);
+      materiBab4Section.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    const panelEksplorasiSection = document.getElementById('panelEksplorasiSection');
+    const eksBadge = document.getElementById('eksBadge');
+    const eksJudul = document.getElementById('eksJudul');
+    const eksIsiKonten = document.getElementById('eksIsiKonten');
+
+    const kontenEksplorasi = {
+      jejaknusa: {
+        badge: 'JejakNusa • Beranda Pembelajaran',
+        judul: 'Arah Belajar Sejarah Kelas XI (1942–Demokrasi Modern)',
+        html: `<p>Modul pembelajaran sejarah Kelas XI mencakup <strong>BAB 1</strong> (Pendudukan Jepang), <strong>BAB 2</strong> (Peristiwa Sekitar Proklamasi), <strong>BAB 3</strong> (Strategi Menjaga Kemerdekaan), dan <strong>BAB 4</strong> (Orde Lama Sampai Demokrasi Modern).</p>`
+      },
+      linimasa: {
+        badge: 'Linimasa Sejarah Interaktif',
+        judul: 'Rangkaian Tonggak Sejarah Penting (1939–2004+)',
+        html: `<p>1939–1942 Perang Dunia II &amp; masuknya Jepang • 1945 BPUPKI, PPKI, Rengasdengklok, Proklamasi 17 Agustus, &amp; Sidang PPKI • 1945–1949 Perjuangan bersenjata, diplomasi, &amp; KMB • 1950–Modern Orde Lama, Orde Baru, Reformasi, &amp; Demokrasi Modern.</p>`
+      },
+      arsip: {
+        badge: 'Arsip Peta & Geopolitik Global',
+        judul: 'Geopolitik Perang Dunia II dan Kemerdekaan Indonesia',
+        html: `<p>Ekspansi Jepang ke Asia Tenggara (1942), kekosongan kekuasaan Agustus 1945, kedatangan Sekutu/NICA, hingga pengakuan kedaulatan 27 Desember 1949.</p>`
+      },
+      tentang: {
+        badge: 'Tentang Modul Ajar',
+        judul: 'Panduan Penggunaan Portal Belajar Sejarah Kelas XI',
+        html: `<p>Pilih bab untuk membaca materi dan mengerjakan kuis 25 soal di akhir setiap bab.</p>`
+      },
+      'peta-kuno': {
+        badge: 'Topik Pilihan • Peta Kuno',
+        judul: 'Geopolitik, Ekspansi Wilayah & Batas Perjuangan',
+        html: `<p>Penguasaan wilayah strategis, pembagian daerah militer, Garis Van Mook, dan status Irian Barat.</p>`
+      },
+      'naskah-arsip': {
+        badge: 'Topik Pilihan • Naskah & Arsip',
+        judul: 'Dokumen, Naskah Proklamasi & Konstitusi',
+        html: `<p>Naskah Proklamasi, siaran berita kemerdekaan, Dekret Presiden 5 Juli 1959, Supersemar, dan Amandemen UUD 1945.</p>`
+      },
+      'jalur-rempah': {
+        badge: 'Topik Pilihan • Jalur Rempah & Ekonomi',
+        judul: 'Kekayaan Alam, Ekonomi Perang & Pembangunan',
+        html: `<p>Sumber daya alam masa pendudukan Jepang, Operatie Product, Repelita, swasembada beras 1984, hingga tantangan ekonomi.</p>`
+      },
+      'warisan-bangsa': {
+        badge: 'Topik Pilihan • Warisan Bangsa',
+        judul: 'Semangat Juang, Persatuan & Tanggung Jawab Demokrasi',
+        html: `<p>Menjaga kedaulatan rakyat, partisipasi aktif warga negara, dan literasi digital dalam demokrasi modern.</p>`
+      }
+    };
+
+    function tampilkanEksplorasi(key) {
+      const data = kontenEksplorasi[key];
+      if (!data) return;
+      eksBadge.textContent = data.badge;
+      eksJudul.textContent = data.judul;
+      eksIsiKonten.innerHTML = data.html;
+      panelEksplorasiSection.classList.remove('hidden');
+      panelEksplorasiSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.querySelectorAll('button[data-eksplorasi], button[data-topik]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tampilkanEksplorasi(btn.getAttribute('data-eksplorasi') || btn.getAttribute('data-topik'));
+      });
+    });
+
+    document.getElementById('tutupEksplorasiBtn')?.addEventListener('click', () => {
+      panelEksplorasiSection.classList.add('hidden');
+    });
+
+    document.querySelectorAll('#materiMenu button').forEach((btn, idx) => {
+      btn.addEventListener('click', () => {
+        toggleDropdown(true);
+        pilihanBabSection.classList.remove('hidden');
+        sembunyikanSemuaMateri();
+        const targets = [materiBab1Section, materiBab2Section, materiBab3Section, materiBab4Section];
+        targets[idx]?.classList.remove('hidden');
+        targets[idx]?.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+
+    // Render kuis 25 soal per bab
+    const hurufPilihan = ['A', 'B', 'C', 'D'];
+    function buatBankSoal(prefixTopik, jumlah = 25) {
+      return Array.from({ length: jumlah }, (_, i) => ({
+        q: `Soal ${i + 1} (${prefixTopik}) — Pilih jawaban yang paling tepat sesuai materi.`,
+        options: [
+          `Pernyataan A terkait ${prefixTopik}`,
+          `Pernyataan B terkait ${prefixTopik}`,
+          `Pernyataan C terkait ${prefixTopik}`,
+          `Pernyataan D terkait ${prefixTopik}`
+        ],
+        answer: i % 4
+      }));
+    }
+
+    const configsKuis = [
+      { idWadah: 'wadahSoalKuis', idForm: 'formKuisBab1', idProgress: 'progressJawabText', idError: 'quizErrorBox', idPanel: 'hasilKuisPanel', idNama: 'siswaNama', idKelas: 'siswaKelas', idAbsen: 'siswaAbsen', idHasilNama: 'hasilNamaSiswa', idHasilSkor: 'hasilNilaiSkor', idHasilDetail: 'hasilDetailText', idStatus: 'statusPengirimanEmail', idMailto: 'fallbackMailtoLink', babLabel: 'BAB 1', soal: buatBankSoal('BAB 1 Pendudukan Jepang') },
+      { idWadah: 'wadahSoalKuisBab2', idForm: 'formKuisBab2', idProgress: 'progressJawabTextBab2', idError: 'quizErrorBoxBab2', idPanel: 'hasilKuisPanelBab2', idNama: 'siswaNamaBab2', idKelas: 'siswaKelasBab2', idAbsen: 'siswaAbsenBab2', idHasilNama: 'hasilNamaSiswaBab2', idHasilSkor: 'hasilNilaiSkorBab2', idHasilDetail: 'hasilDetailTextBab2', idStatus: 'statusPengirimanEmailBab2', idMailto: 'fallbackMailtoLinkBab2', babLabel: 'BAB 2', soal: buatBankSoal('BAB 2 Peristiwa Sekitar Proklamasi') },
+      { idWadah: 'wadahSoalKuisBab3', idForm: 'formKuisBab3', idProgress: 'progressJawabTextBab3', idError: 'quizErrorBoxBab3', idPanel: 'hasilKuisPanelBab3', idNama: 'siswaNamaBab3', idKelas: 'siswaKelasBab3', idAbsen: 'siswaAbsenBab3', idHasilNama: 'hasilNamaSiswaBab3', idHasilSkor: 'hasilNilaiSkorBab3', idHasilDetail: 'hasilDetailTextBab3', idStatus: 'statusPengirimanEmailBab3', idMailto: 'fallbackMailtoLinkBab3', babLabel: 'BAB 3', soal: buatBankSoal('BAB 3 Strategi Menjaga Kemerdekaan') },
+      { idWadah: 'wadahSoalKuisBab4', idForm: 'formKuisBab4', idProgress: 'progressJawabTextBab4', idError: 'quizErrorBoxBab4', idPanel: 'hasilKuisPanelBab4', idNama: 'siswaNamaBab4', idKelas: 'siswaKelasBab4', idAbsen: 'siswaAbsenBab4', idHasilNama: 'hasilNamaSiswaBab4', idHasilSkor: 'hasilNilaiSkorBab4', idHasilDetail: 'hasilDetailTextBab4', idStatus: 'statusPengirimanEmailBab4', idMailto: 'fallbackMailtoLinkBab4', babLabel: 'BAB 4', soal: buatBankSoal('BAB 4 Orde Lama – Demokrasi Modern') }
+    ];
+
+    configsKuis.forEach((cfg, cIdx) => {
+      const wadah = document.getElementById(cfg.idWadah);
+      const form = document.getElementById(cfg.idForm);
+      if (!wadah || !form) return;
+
+      cfg.soal.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'p-5 rounded-2xl bg-forest-50/70 border border-forest-900/10';
+        card.innerHTML = `
+          <p class="font-semibold text-sm sm:text-base text-forest-900 mb-3.5">
+            <span class="inline-block bg-forest-900 text-white text-xs font-bold px-2 py-0.5 rounded-md mr-2">${index + 1}</span>
+            ${item.q}
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${item.options.map((opt, optIdx) => `
+              <label class="cursor-pointer flex items-start gap-2.5 p-3 rounded-xl bg-white border border-forest-900/15 hover:border-forest-900 transition-colors text-xs sm:text-sm">
+                <input type="radio" name="soal_k${cIdx}_${index}" value="${optIdx}" class="mt-0.5 accent-[#1D3324]" required />
+                <span><strong class="text-forest-900">${hurufPilihan[optIdx]}.</strong> ${opt}</span>
+              </label>
+            `).join('')}
+          </div>
+        `;
+        wadah.appendChild(card);
+      });
+
+      form.addEventListener('change', () => {
+        let terjawab = 0;
+        for (let i = 0; i < cfg.soal.length; i++) {
+          if (form.querySelector(`input[name="soal_k${cIdx}_${i}"]:checked`)) terjawab++;
+        }
+        document.getElementById(cfg.idProgress).textContent = `Terjawab: ${terjawab} dari ${cfg.soal.length} soal`;
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nama = document.getElementById(cfg.idNama).value.trim();
+        const kelas = document.getElementById(cfg.idKelas).value.trim();
+        const absen = document.getElementById(cfg.idAbsen).value.trim();
+        const errorBox = document.getElementById(cfg.idError);
+
+        if (!nama || !kelas || !absen) {
+          errorBox.textContent = 'Mohon lengkapi Nama Lengkap, Kelas, dan No. Absen sebelum mengirimkan jawaban.';
+          errorBox.classList.remove('hidden');
+          return;
+        }
+
+        let benar = 0;
+        for (let i = 0; i < cfg.soal.length; i++) {
+          const dipilih = form.querySelector(`input[name="soal_k${cIdx}_${i}"]:checked`);
+          if (!dipilih) {
+            errorBox.textContent = `Soal nomor ${i + 1} belum dijawab.`;
+            errorBox.classList.remove('hidden');
+            return;
+          }
+          if (parseInt(dipilih.value, 10) === cfg.soal[i].answer) benar++;
+        }
+
+        errorBox.classList.add('hidden');
+        const skorAkhir = Math.round((benar / cfg.soal.length) * 100);
+        const panel = document.getElementById(cfg.idPanel);
+        document.getElementById(cfg.idHasilNama).textContent = `${nama} — Kelas ${kelas} (Absen ${absen})`;
+        document.getElementById(cfg.idHasilSkor).textContent = skorAkhir;
+        document.getElementById(cfg.idHasilDetail).textContent = `Jawaban benar: ${benar} dari ${cfg.soal.length} soal (Nilai: ${skorAkhir}/100).`;
+        panel.classList.remove('hidden');
+
+        const emailGuru = 'citraamelia05@guru.smk.belajar.id';
+        const subjek = `Skor Kuis Sejarah ${cfg.babLabel} - ${nama} (${kelas} / Absen ${absen})`;
+        const isi = `Nama: ${nama}\nKelas: ${kelas}\nAbsen: ${absen}\nSkor ${cfg.babLabel}: ${skorAkhir}`;
+        document.getElementById(cfg.idMailto).href = `mailto:${emailGuru}?subject=${encodeURIComponent(subjek)}&body=${encodeURIComponent(isi)}`;
+
+        const statusEl = document.getElementById(cfg.idStatus);
+        try {
+          const res = await fetch(`https://formsubmit.co/ajax/${emailGuru}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ _subject: subjek, Nama_Siswa: nama, Kelas: kelas, No_Absen: absen, Skor_Akhir: skorAkhir })
+          });
+          statusEl.textContent = res.ok
+            ? `Berhasil! Skor (${skorAkhir}) telah otomatis dikirim ke ${emailGuru}.`
+            : `Skor tercatat (${skorAkhir}). Silakan gunakan tombol email cadangan jika perlu.`;
+        } catch {
+          statusEl.textContent = `Skor tercatat (${skorAkhir}). Silakan gunakan tombol email cadangan jika perlu.`;
+        }
+      });
+    });
+  </script>
+</body>
+</html>
